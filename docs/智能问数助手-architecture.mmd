@@ -1,0 +1,85 @@
+%% 智能问数助手 · 与项目示意图一致（hub + 三柱），可用 mmdc 导出 PNG
+%%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '15px'}}}%%
+flowchart TB
+  subgraph PLAT["平台基础能力层"]
+    direction TB
+    P1[API 平台通用能力]
+    P2[通用 RAG 等底座]
+  end
+
+  subgraph IN["输入侧"]
+    direction LR
+    U[/"用户：分角色场景注入"/]
+    D[/"对话：业务逻辑与多轮上下文"/]
+  end
+
+  EXT[提取器：清洗与结构化为 JSON]
+  U --> EXT
+  D --> EXT
+  J[/"JSON：意图·实体·维度·指标 等"/]
+  EXT --> J
+
+  ORCH(("<b>Agent 调度引擎</b><br/>LangChain4j：意图 · 路由 · 状态机<br/>思-行-观 闭环"))
+  J --> ORCH
+  PLAT -.->|复用/依赖| ORCH
+
+  subgraph ADV["<b>模块 A · Advisor</b> 意图与策略与输出治理"]
+    direction TB
+    AD_PRE[前置 Advisor<br/>提示 · 场景引导 · 归类校验 · 合规]
+    AD_POST[后置 Advisor<br/>重排 · 语义理解 · 信任度 · 响应优化]
+  end
+
+  subgraph TOOL["<b>模块 B · 自定义工具集</b> 结构化取数"]
+    direction TB
+    T1[指标查询工具]
+    T2[MySQL 数据查询工具]
+    T3[ClickHouse 数仓工具<br/>Cube/主题 · 动态 SQL]
+  end
+
+  subgraph RAGM["<b>模块 C · RAG 知识检索</b> 非/半结构知识"]
+    direction TB
+    R1[向量库检索：语义 + 混合相似度]
+    R2[知识图谱检索：多跳关联增强]
+  end
+
+  ORCH <--> ADV
+  ORCH <--> TOOL
+  ORCH <--> RAGM
+
+  DOC[文档解析与清洗]
+  VDB[(向量数据库)]
+  KG[(知识图谱/关联服务)]
+  DOC --> VDB
+  R1 --> VDB
+  R2 --> KG
+
+  subgraph DATA["数据基础设施（Tool 落库）"]
+    direction LR
+    MY[(MySQL 关系库)]
+    CH[(ClickHouse 数仓)]
+  end
+  T1 & T2 --> MY
+  T3 --> CH
+
+  LLM[/"<b>LLM 综合生成</b><br/>语义理解 · 逻辑整合"/]
+  ANS[最终回答输出]
+  ORCH <--> LLM
+  RAGM -.->|增强上下文| LLM
+  TOOL -.->|数据事实| LLM
+  LLM --> ANS
+
+  classDef plat fill:#E5E7EB,stroke:#6B7280,color:#111827
+  classDef in fill:#FEF3C7,stroke:#D97706,color:#111827
+  classDef core fill:#FDE68A,stroke:#B45309,stroke-width:2px,color:#111827
+  classDef adv fill:#DBEAFE,stroke:#2563EB,color:#111827
+  classDef tool fill:#D1FAE5,stroke:#059669,color:#111827
+  classDef rag fill:#EDE9FE,stroke:#7C3AED,color:#111827
+  classDef data fill:#F1F5F9,stroke:#64748B,color:#111827
+
+  class PLAT,P1,P2 plat
+  class IN,U,D,EXT,J in
+  class ORCH,LLM,ANS core
+  class ADV,AD_PRE,AD_POST adv
+  class TOOL,T1,T2,T3 tool
+  class RAGM,R1,R2 rag
+  class DATA,MY,CH,VDB,KG,DOC data

@@ -1,0 +1,86 @@
+%% 智能问数助手 · 清爽布局：同层「Advisor – Agent – Tool」+ 下方 RAG/数据，输出单链
+%%{init: {
+  "theme": "base",
+  "flowchart": { "useMaxWidth": true, "htmlLabels": true, "curve": "linear", "nodeSpacing": 20, "rankSpacing": 28, "padding": 8 },
+  "themeVariables": { "fontSize": "14px", "lineColor": "#94a3b8", "primaryTextColor": "#0f172a" }
+}}%%
+flowchart TB
+  PL1[平台基础: API 与通用 RAG 底座等]
+
+  D1[/"① 需求: 如分析业务/指标"/]
+  D2[/"② 对话: 历史上下文"/]
+  IFACE[接口层: 接收、清洗、鉴权、转 JSON / List、限流埋点]
+  D1 & D2 --> IFACE
+
+  subgraph COLLAB["<b>协同层：左右模块夹中枢，减少交叉</b>"]
+    direction TB
+    subgraph HROW[ ]
+      direction LR
+      subgraph ADV[("<b>模块 A · Advisor</b><br>意图/策略/合规")]
+        direction TB
+        IA[意图 Advisor<br>分类 · 场景 · 校验 · 权限]
+        SA[策略 Advisor<br>改写 · 模板 · Prompt 库 · 处理链路]
+        IA --> SA
+      end
+      AG((("<b>Agent 调度</b><br>LangChain4j 编排<br>意图/路由/状态")))
+      subgraph TOOLB[("<b>模块 B · 工具</b> 结构化取数")]
+        direction TB
+        T1[指标字典 / 表字段 / 维指标]
+        T2[MySQL: SQL 与映射/校验]
+        T3[ClickHouse: OLAP 与多维/实时]
+      end
+    end
+    ADV <--> AG
+    AG <--> TOOLB
+  end
+
+  IFACE --> AG
+  PL1 -. 依赖/复用 .-> AG
+
+  subgraph RAGB[("<b>模块 C · RAG</b> 知识增强")]
+    direction LR
+    R_EXT[外部资源检索]
+    R_KB[知识库向量检索]
+  end
+  AG <--> RAGB
+  SA -.-|检索条件/扩展| R_KB
+
+  subgraph DATAL[数据与离线索引]
+    direction TB
+    OFF[离线: 全量/语料 · 多行业 文档向量化等]
+    subgraph STORES[ ]
+      direction LR
+      VEC[(指标元数据 & 向量与文档)]
+      MY[(MySQL 关系型)]
+      CHK[(ClickHouse/宽表)]
+    end
+  end
+  T1 & T2 --> MY
+  T3 --> CHK
+  R_KB & R_EXT --> VEC
+  OFF --> VEC
+
+  LLM[/"<b>LLM 大模型</b><br>语义总结 · 解读 · 图表建议"/]
+  OUT[用户可见回答 / 分析要点]
+  AG --> LLM
+  LLM --> OUT
+
+  classDef plat fill:#E5E7EB,stroke:#64748B,color:#0f172a
+  classDef inw fill:#FEF3C7,stroke:#D97706,color:#0f172a
+  classDef ag fill:#FDE68A,stroke:#B45309,stroke-width:2px,color:#0f172a
+  classDef adv fill:#DBEAFE,stroke:#2563EB,stroke-width:1px,color:#0f172a
+  classDef tool fill:#D1FAE5,stroke:#059669,stroke-width:1px,color:#0f172a
+  classDef rag fill:#EDE9FE,stroke:#7C3AED,stroke-width:1px,color:#0f172a
+  classDef data fill:#F1F5F9,stroke:#64748B,color:#0f172a
+  classDef outw fill:#FFEDD5,stroke:#EA580C,color:#0f172a
+  classDef frame fill:transparent,stroke:transparent
+
+  class PL1 plat
+  class D1,D2,IFACE inw
+  class AG,LLM ag
+  class OUT outw
+  class ADV,IA,SA adv
+  class TOOLB,T1,T2,T3 tool
+  class RAGB,R_EXT,R_KB rag
+  class DATAL,OFF,STORES,VEC,MY,CHK data
+  class COLLAB,HROW frame
